@@ -3988,6 +3988,19 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             pendingRental[dbKey] = { name: currentUserName || '', date: '', deviceCode: '', beneficiaryLastName: '' };
             renderCatalog();
         }
+        // Zmiana rezerwacji w wypożyczenie: formularz wypożyczenia wypełniony danymi rezerwacji
+        function startRentalFromReservation(dbKey, index) {
+            const res = ((inventoryData[dbKey] || {}).reservationsArr || [])[index];
+            if (!res) return;
+            pendingRental[dbKey] = {
+                name: res.employeeName || currentUserName || '',
+                date: '',
+                deviceCode: res.deviceCode || '',
+                beneficiaryLastName: res.beneficiaryLastName || '',
+                fromReservation: { employeeName: res.employeeName || '', beneficiaryLastName: res.beneficiaryLastName || '', deviceCode: res.deviceCode || '', startDate: res.startDate || '' }
+            };
+            renderCatalog();
+        }
         function updatePendingRental(dbKey, field, value) {
             if (!pendingRental[dbKey]) return;
             if (field === 'deviceCode') value = value.toUpperCase();
@@ -4056,7 +4069,17 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             const doSave = () => {
                 const rentals = ((inventoryData[dbKey] || {}).rentals || []).slice();
                 rentals.push({ name: p.name, date: p.date, deviceCode: p.deviceCode, beneficiaryLastName: p.beneficiaryLastName, addedBy: currentUserEmail, rentedAt: new Date().toISOString().split('T')[0] });
+                const src = p.fromReservation;
                 delete pendingRental[dbKey];
+                if (src) {
+                    // atomowo: dodaj wypożyczenie i usuń źródłową rezerwację
+                    const resArr = ((inventoryData[dbKey] || {}).reservationsArr || []).slice();
+                    const ri = resArr.findIndex(r => (r.employeeName || '') === src.employeeName && (r.beneficiaryLastName || '') === src.beneficiaryLastName && (r.deviceCode || '') === src.deviceCode && (r.startDate || '') === src.startDate);
+                    if (ri >= 0) resArr.splice(ri, 1);
+                    database.ref('inventory/' + dbKey).update({ rentals, reservationsArr: resArr })
+                        .catch(e => alert("Błąd: " + e.message));
+                    return;
+                }
                 database.ref('inventory/' + dbKey + '/rentals').set(rentals)
                     .catch(e => alert("Błąd: " + e.message));
             };
@@ -4445,6 +4468,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                         <div class="flex gap-1 items-center">
                             <span class="text-[10px] font-bold text-purple-700 px-1 w-4 text-center">${idx + 1}.</span>
                             <input type="text" value="${res.employeeName || ''}" ${canEditFieldsR ? `onchange="updateReservation('${dbKey}', ${idx}, 'employeeName', this.value)"` : 'readonly'} aria-label="Imię i nazwisko pracownika – rezerwacja ${idx + 1}" class="flex-1 p-1 border border-gray-100 rounded text-xs ${canEditFieldsR ? 'bg-white outline-none focus:ring-1' : 'bg-gray-50 text-gray-500 cursor-not-allowed outline-none'} font-medium">
+                            ${(canDeleteR && availableCount > 0) ? `<button onclick="startRentalFromReservation('${dbKey}', ${idx})" title="Zmień rezerwację w wypożyczenie" aria-label="Zmień rezerwację w wypożyczenie" class="text-white bg-blue-500 hover:bg-blue-600 font-bold px-2 py-1 text-[11px] rounded ml-1 transition-colors whitespace-nowrap">Wypożycz</button>` : ''}
                             ${deleteBtnR}
                         </div>
                         <div class="flex flex-col mt-1 pl-5">
