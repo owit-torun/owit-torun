@@ -437,41 +437,64 @@
             if (e.inna) p.push(e.inna);
             return p.length ? p.map(esc).join(', ') : 'wpis bez czynności';
         }
+        // Szybkie dodawanie czynności: kilka wierszy (czynność + liczba) naraz, wspólna data i notatka.
+        // Każdy wiersz zapisuje się jako osobny wpis, tak jak dotąd pojedyncza czynność.
+        let _quickOpts = '';
+        function quickRowHtml(sel, canRemove) {
+            const opts = _quickOpts.replace(`value="${sel}"`, `value="${sel}" selected`);
+            return `<div class="q-row rounded-xl ${canRemove ? 'border border-gray-100 bg-gray-50/60 p-3' : ''} space-y-3">
+                <div class="grid grid-cols-[1fr_6rem_auto] gap-3 items-end">
+                    <div><label class="lbl">Czynność</label><select class="fld q-type" onchange="quickToggle(this)">${opts}</select></div>
+                    <div><label class="lbl">Liczba</label><input class="fld q-count" type="number" min="1" value="1" aria-label="Liczba"></div>
+                    ${canRemove ? '<button type="button" class="p-2 mb-1 text-gray-400 hover:text-red-600" aria-label="Usuń tę czynność" title="Usuń tę czynność" onclick="this.closest(\'.q-row\').remove()"><i data-lucide="trash-2" class="w-5 h-5"></i></button>' : '<span></span>'}</div>
+                <div class="q-item hidden"><label class="lbl">Przedmiot wypożyczenia</label><input class="fld q-przedmiot" type="text"></div></div>`;
+        }
         function openQuickModal(idx, preType) {
             const g = _benGroups[idx]; if (!g) return;
-            const hasO = g.scopes.has('osit') || !g.scopes.has('ogol'), hasG = g.scopes.has('ogol');
-            const optO = ['porada', 'instruktaz', 'szkolenie', 'testowanie', 'wypozyczenie'].map(k => `<option value="osit:${k}" ${preType === k && hasO ? 'selected' : ''}>${TYPE_LABELS[k]}</option>`).join('');
-            const optG = ['porada', 'instruktaz', 'kontakt', 'technologia'].map(k => `<option value="ogol:${k}" ${preType === k && !hasO ? 'selected' : ''}>${TYPE_LABELS[k]}</option>`).join('');
+            const hasO = g.scopes.has('osit') || !g.scopes.has('ogol');
+            const optO = ['porada', 'instruktaz', 'szkolenie', 'testowanie', 'wypozyczenie'].map(k => `<option value="osit:${k}">${TYPE_LABELS[k]}</option>`).join('');
+            const optG = ['porada', 'instruktaz', 'kontakt', 'technologia'].map(k => `<option value="ogol:${k}">${TYPE_LABELS[k]}</option>`).join('');
+            _quickOpts = `<optgroup label="Ośrodek Wsparcia i Testów">${optO}</optgroup><optgroup label="Wypożyczalnia ogólnopolska">${optG}</optgroup>`;
+            const first = (hasO ? 'osit:' : 'ogol:') + preType;
             openModal(`<form onsubmit="saveQuick(event,${idx})">
                 <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-green-50/50 sticky top-0">
                     <h2 class="text-lg font-bold text-green-800">Dodaj czynność: ${esc(g.name)}</h2>
                     <button type="button" class="p-1 text-gray-400 hover:text-gray-600" aria-label="Zamknij" onclick="closeModal()"><i data-lucide="x"></i></button></div>
                 <div class="p-6 space-y-4">
-                    <div class="grid sm:grid-cols-2 gap-3"><div><label class="lbl" for="q_type">Czynność</label><select class="fld" id="q_type" name="type" onchange="quickToggle(this.form)">
-                        <optgroup label="Ośrodek Wsparcia i Testów">${optO}</optgroup><optgroup label="Wypożyczalnia ogólnopolska">${optG}</optgroup></select></div>
-                        ${inp('date', 'Data', todayStr(), 'date', 'required')}</div>
-                    <div class="grid grid-cols-2 gap-3"><div><label class="lbl" for="q_count">Liczba</label><input class="fld" id="q_count" name="count" type="number" min="1" value="1"></div>
-                        </div>
-                    <div id="q_item" class="hidden">${inp('przedmiot', 'Przedmiot wypożyczenia', '')}</div>
-                    <div><label class="lbl" for="q_note">Notatka (opcjonalnie)</label><input class="fld" id="q_note" name="note"></div>
+                    <div class="max-w-xs">${inp('date', 'Data (wspólna dla wszystkich czynności)', todayStr(), 'date', 'required')}</div>
+                    <div id="q_rows" class="space-y-3">${quickRowHtml(first, false)}</div>
+                    <button type="button" class="text-sm font-semibold text-green-800 hover:underline" onclick="quickAddRow()">+ Dodaj kolejną czynność</button>
+                    <div><label class="lbl" for="q_note">Notatka (opcjonalnie, dla wszystkich)</label><input class="fld" id="q_note" name="note"></div>
                     <p id="formErr" class="text-sm text-red-600" role="alert"></p></div>
                 <div class="px-6 py-4 border-t border-gray-100 flex justify-end gap-2"><button type="button" class="btn btn-ghost" onclick="closeModal()">Anuluj</button><button type="submit" class="btn btn-primary">Dodaj</button></div></form>`);
-            quickToggle($('modalRoot').querySelector('form'));
+            quickToggle($('modalRoot').querySelector('.q-type'));
         }
-        function quickToggle(f) {
-            const [sc, k] = f.elements.type.value.split(':');
-            $('q_item').classList.toggle('hidden', k !== 'wypozyczenie');
+        function quickAddRow() {
+            const rows = $('q_rows'), used = [...rows.querySelectorAll('.q-type')].map(x => x.value);
+            const all = [...rows.querySelector('.q-type').options].map(o => o.value);
+            rows.insertAdjacentHTML('beforeend', quickRowHtml(all.find(v => !used.includes(v)) || all[0], true));
+            const last = rows.lastElementChild; quickToggle(last.querySelector('.q-type'));
+            if (window.lucide) lucide.createIcons();
+            last.querySelector('.q-type').focus();
+        }
+        function quickToggle(sel) {
+            sel.closest('.q-row').querySelector('.q-item').classList.toggle('hidden', sel.value.split(':')[1] !== 'wypozyczenie');
         }
         function saveQuick(ev, idx) {
             ev.preventDefault();
-            const f = ev.target, g = _benGroups[idx], [scope, k] = f.elements.type.value.split(':'), cnt = Math.max(1, parseInt(f.elements.count.value, 10) || 1);
+            const f = ev.target, g = _benGroups[idx];
             if (!f.elements.date.value) { $('formErr').textContent = 'Podaj datę.'; return; }
-            const data = { scope, date: f.elements.date.value, ozn: g.ozn, oozn: g.oozn, oznTag: g.oznTag || '', ...(g.personId ? { personId: g.personId, personRole: g.role } : {}), newPesel: false, note: f.elements.note.value.trim(), updatedAt: firebase.database.ServerValue.TIMESTAMP };
-            if (scope === 'osit') {
-                if (k === 'wypozyczenie') { data.wypozyczenie = cnt; data.przedmiot = f.elements.przedmiot.value.trim(); }
-                else data[k + (g.oozn ? 'Oozn' : 'Ozn')] = cnt;
-            } else data[k] = cnt;
-            database.ref('indicators/entries/' + ek(tgt())).push().set(data).then(closeModal).catch(e => { $('formErr').textContent = 'Błąd zapisu: ' + e.message; });
+            const ref = database.ref('indicators/entries/' + ek(tgt())), updates = {};
+            f.querySelectorAll('.q-row').forEach(row => {
+                const [scope, k] = row.querySelector('.q-type').value.split(':'), cnt = Math.max(1, parseInt(row.querySelector('.q-count').value, 10) || 1);
+                const data = { scope, date: f.elements.date.value, ozn: g.ozn, oozn: g.oozn, oznTag: g.oznTag || '', ...(g.personId ? { personId: g.personId, personRole: g.role } : {}), newPesel: false, note: f.elements.note.value.trim(), updatedAt: firebase.database.ServerValue.TIMESTAMP };
+                if (scope === 'osit') {
+                    if (k === 'wypozyczenie') { data.wypozyczenie = cnt; data.przedmiot = row.querySelector('.q-przedmiot').value.trim(); }
+                    else data[k + (g.oozn ? 'Oozn' : 'Ozn')] = cnt;
+                } else data[k] = cnt;
+                updates[ref.push().key] = data;
+            });
+            ref.update(updates).then(closeModal).catch(e => { $('formErr').textContent = 'Błąd zapisu: ' + e.message; });
         }
         let benQuery = '';
         function filterBen(v) {
