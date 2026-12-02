@@ -457,6 +457,11 @@
             display: block;
         }
 
+        @media (pointer: coarse) {
+            .code-dd { font-size: 14px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+            .code-dd-opt { padding: 0.65rem 0.7rem; }
+        }
+
         .code-dd-opt {
             display: flex;
             align-items: baseline;
@@ -3967,16 +3972,21 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             function position() {
                 if (!input || !input.isConnected) { close(); return; }
                 const r = input.getBoundingClientRect();
-                const vw = window.innerWidth, vh = window.innerHeight;
-                if (r.bottom < 0 || r.top > vh) { close(); return; }   // pole przewinięte poza ekran
+                // Widoczny obszar: na telefonie klawiatura zmniejsza visualViewport, ale nie zawsze window.innerHeight
+                const vv = window.visualViewport;
+                const vw = window.innerWidth;
+                const visTop = vv ? vv.offsetTop : 0;
+                const visBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+                if (r.bottom < visTop || r.top > visBottom) { close(); return; }   // pole przewinięte poza ekran
                 const width = Math.min(Math.max(r.width, 220), vw - 16);
-                const below = vh - r.bottom - 8, above = r.top - 8;
+                const below = visBottom - r.bottom - 8, above = r.top - visTop - 8;
                 const placeAbove = below < 140 && above > below;
                 dd.style.width = width + 'px';
                 dd.style.left = Math.max(8, Math.min(r.left, vw - width - 8)) + 'px';
                 dd.style.maxHeight = Math.max(100, Math.min(240, placeAbove ? above : below)) + 'px';
-                dd.style.top = placeAbove ? 'auto' : (r.bottom + 4) + 'px';
-                dd.style.bottom = placeAbove ? (vh - r.top + 4) + 'px' : 'auto';
+                dd.style.bottom = 'auto';
+                // pozycjonowanie od góry (nie od dołu), bo na iOS dolna krawędź fixed liczy się względem całego layoutu, a nie ponad klawiaturą
+                dd.style.top = (placeAbove ? Math.max(visTop + 4, r.top - 4 - dd.offsetHeight) : r.bottom + 4) + 'px';
             }
 
             function mark() {
@@ -4073,8 +4083,19 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                 if (el && Number(el.dataset.i) !== active) { active = Number(el.dataset.i); mark(); }
             });
 
+            // ponowne dotknięcie pola, które już ma fokus (lista zamknięta po wyborze lub Escape), otwiera listę z powrotem
+            document.addEventListener('click', e => {
+                const t = e.target;
+                if (!(t instanceof HTMLInputElement) || !t.dataset.codes || t.readOnly) return;
+                if (t === input && !dd.classList.contains('open')) { typed = false; render(); }
+            });
+
             window.addEventListener('resize', position);
             window.addEventListener('scroll', position, true);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', position);
+                window.visualViewport.addEventListener('scroll', position);
+            }
         })();
 
         function getDbKey(name) {
