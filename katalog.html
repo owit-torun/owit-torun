@@ -1428,6 +1428,31 @@
         </div>
     </div>
 
+    <!-- MODAL HISTORIA SPRZĘTU (admin) -->
+    <div id="deviceHistoryModal"
+        class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4 print:hidden backdrop-blur-sm"
+        role="dialog" aria-modal="true" aria-labelledby="deviceHistoryTitle">
+        <div
+            class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden border border-gray-100">
+            <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-blue-50/70">
+                <h3 id="deviceHistoryTitle" class="text-xl font-bold flex items-center gap-2 text-blue-800">
+                    <i data-lucide="history" class="text-blue-700"></i> <span id="deviceHistoryTitleText">Historia sprzętu</span>
+                </h3>
+                <button type="button" onclick="closeDeviceHistory()" aria-label="Zamknij historię sprzętu"
+                    class="text-gray-400 hover:text-gray-600 cursor-pointer p-1 rounded transition-colors">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <div class="px-5 pt-4 pb-2 border-b border-gray-100">
+                <label for="deviceHistorySearch" class="sr-only">Filtruj po kodzie urządzenia lub beneficjencie</label>
+                <input id="deviceHistorySearch" type="search" oninput="renderDeviceHistory()" placeholder="Kod urządzenia (np. MAC-06) lub nazwisko…"
+                    autocomplete="off"
+                    class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-400">
+            </div>
+            <div id="deviceHistoryBody" class="p-5 overflow-y-auto flex-grow bg-white" aria-live="polite"></div>
+        </div>
+    </div>
+
     <!-- MODAL UWAGI DO SPRZĘTU -->
     <div id="notesModal"
         class="hidden fixed inset-0 bg-black/50 z-50 items-center justify-center p-4 print:hidden backdrop-blur-sm"
@@ -2646,6 +2671,87 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             modal.classList.remove('flex');
             modal.removeEventListener('keydown', _chargingModalFocusTrap);
             if (_chargingModalTrigger) { _chargingModalTrigger.focus(); _chargingModalTrigger = null; }
+        }
+
+        // HISTORIA SPRZĘTU (admin): pełna lista wypożyczeń pozycji katalogu, filtrowana po kodzie urządzenia / nazwisku
+        let _deviceHistoryKey = null, _deviceHistoryTrigger = null;
+        async function openDeviceHistory(dbKey, code) {
+            if (!isAdminMode) return;
+            _deviceHistoryTrigger = document.activeElement;
+            _deviceHistoryKey = dbKey;
+            document.getElementById('deviceHistoryTitleText').textContent = 'Historia: ' + getItemName(dbKey);
+            document.getElementById('deviceHistorySearch').value = code || '';
+            const modal = document.getElementById('deviceHistoryModal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            modal.addEventListener('keydown', _deviceHistoryKeydown);
+            document.getElementById('deviceHistoryBody').innerHTML = '<p class="text-sm text-gray-500">Wczytywanie…</p>';
+            lucide.createIcons();
+            await loadHistoryData();
+            if (_deviceHistoryKey !== dbKey) return;
+            renderDeviceHistory();
+            setTimeout(() => { const i = document.getElementById('deviceHistorySearch'); if (i) i.focus(); }, 50);
+        }
+        function _deviceHistoryKeydown(e) {
+            const modal = document.getElementById('deviceHistoryModal');
+            if (e.key === 'Escape') { closeDeviceHistory(); return; }
+            if (e.key !== 'Tab') return;
+            const focusable = Array.from(modal.querySelectorAll('button, input')).filter(el => !el.disabled);
+            if (!focusable.length) return;
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
+        function closeDeviceHistory() {
+            const modal = document.getElementById('deviceHistoryModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            modal.removeEventListener('keydown', _deviceHistoryKeydown);
+            _deviceHistoryKey = null;
+            if (_deviceHistoryTrigger && document.contains(_deviceHistoryTrigger)) _deviceHistoryTrigger.focus();
+            _deviceHistoryTrigger = null;
+        }
+        function renderDeviceHistory() {
+            const body = document.getElementById('deviceHistoryBody');
+            if (!body || !_deviceHistoryKey) return;
+            const dbKey = _deviceHistoryKey;
+            const q = surnameKey(document.getElementById('deviceHistorySearch').value);
+            const fmt = d => d ? new Date(d).toLocaleDateString('pl-PL') : '—';
+            const rows = [];
+            Object.values((inventoryData[dbKey] || {}).rentals || {}).filter(Boolean).forEach(r => rows.push({
+                current: true, deviceCode: r.deviceCode, beneficiaryLastName: r.beneficiaryLastName, name: r.name || r.addedBy,
+                rentedAt: r.rentedAt, plannedReturn: r.date, returnedAt: '', sort: r.rentedAt || '9999'
+            }));
+            Object.values(historyData || {}).filter(h => h && (h.dbKey || getDbKey(h.itemName || '')) === dbKey).forEach(h => rows.push({
+                current: false, deviceCode: h.deviceCode, beneficiaryLastName: h.beneficiaryLastName, name: h.name || h.addedBy,
+                rentedAt: h.rentedAt, plannedReturn: h.plannedReturn, returnedAt: h.returnedAt, sort: h.rentedAt || h.returnedAt || ''
+            }));
+            const shown = rows
+                .filter(r => !q || surnameKey(r.deviceCode).includes(q) || surnameKey(r.beneficiaryLastName).includes(q))
+                .sort((a, b) => b.sort.localeCompare(a.sort));
+            if (!shown.length) { body.innerHTML = '<p class="text-sm text-gray-500 italic">Brak wypożyczeń dla tego filtra.</p>'; return; }
+            body.innerHTML = `<p class="text-xs text-gray-500 mb-3">Wypożyczeń: <b class="text-gray-800">${shown.length}</b></p><div class="space-y-2">` + shown.map(r => {
+                const days = (r.rentedAt && r.returnedAt) ? Math.round((new Date(r.returnedAt) - new Date(r.rentedAt)) / 86400000) + ' dni' : '—';
+                const late = r.returnedAt && r.plannedReturn && r.returnedAt > r.plannedReturn;
+                const badge = r.current
+                    ? '<span class="text-[10px] bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-semibold shrink-0">aktualnie wypożyczone</span>'
+                    : late ? '<span class="text-[10px] bg-red-100 text-red-700 px-2 py-0.5 rounded-full font-semibold shrink-0">po terminie</span>'
+                    : '<span class="text-[10px] bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-semibold shrink-0">zwrócone</span>';
+                return `<div class="border border-gray-200 rounded-lg px-3 py-2 text-xs bg-white">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        ${badge}
+                        <span class="text-gray-700 font-mono font-bold">${equipEsc(r.deviceCode || '—')}</span>
+                        <span class="text-gray-500">Beneficjent: <b>${equipEsc(r.beneficiaryLastName || '—')}</b></span>
+                        <span class="text-gray-500">Pracownik: <b>${equipEsc(r.name || '—')}</b></span>
+                    </div>
+                    <div class="flex flex-wrap gap-x-3 mt-1 text-[10px] text-gray-400">
+                        <span>Wypożyczono: <b>${fmt(r.rentedAt)}</b></span>
+                        <span>Plan. zwrot: <b>${fmt(r.plannedReturn)}</b></span>
+                        <span>Faktyczny zwrot: <b>${fmt(r.returnedAt)}</b></span>
+                        <span>Czas: <b>${days}</b></span>
+                    </div>
+                </div>`;
+            }).join('') + '</div>';
         }
 
         // UWAGI DO SPRZĘTU (np. brak ładowarki): każdy zalogowany pracownik dodaje, admin widzi zbiorczo
@@ -4293,6 +4399,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                         <span class="font-bold text-red-700"><i data-lucide="shield-check" class="w-4 h-4 inline-block -mt-1 mr-1"></i>Baza całkowita (Admin):</span>
                         <div class="flex items-center gap-2">
                             <input type="number" min="1" value="${itemTotal}" onchange="updateInventory('${dbKey}', 'total', parseInt(this.value))" aria-label="Całkowita liczba sztuk" class="w-16 px-2 py-1 border rounded text-center border-red-300 bg-red-50 text-red-900 font-bold">
+                            <button onclick="openDeviceHistory('${dbKey}')" title="Historia wypożyczeń" aria-label="Historia wypożyczeń" class="bg-blue-600 hover:bg-blue-700 text-white font-bold p-1.5 rounded shadow-sm transition-colors cursor-pointer"><i data-lucide="history" class="w-4 h-4" aria-hidden="true"></i></button>
                             <button onclick="openEditGearModal('${dbKey}')" title="Edytuj sprzęt" aria-label="Edytuj sprzęt" class="bg-amber-500 hover:bg-amber-600 text-white font-bold p-1.5 rounded shadow-sm transition-colors cursor-pointer"><i data-lucide="pencil" class="w-4 h-4" aria-hidden="true"></i></button>
                             <button onclick="hideGear('${dbKey}')" title="Usuń z katalogu" aria-label="Usuń z katalogu" class="bg-red-600 hover:bg-red-700 text-white font-bold p-1.5 rounded shadow-sm transition-colors cursor-pointer"><i data-lucide="trash-2" class="w-4 h-4" aria-hidden="true"></i></button>
                         </div>
@@ -4351,7 +4458,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                             ${deleteBtn}
                         </div>
                         <div class="flex flex-col">
-                            <span class="text-[9px] text-gray-400 leading-tight px-1">Kod urządzenia <span class="text-red-500">*</span></span>
+                            <span class="text-[9px] text-gray-400 leading-tight px-1">Kod urządzenia <span class="text-red-500">*</span>${(isAdminMode && r.deviceCode) ? ` <button type="button" onclick="openDeviceHistory('${dbKey}', this.dataset.code)" data-code="${equipEsc(r.deviceCode).replace(/"/g, '&quot;')}" class="ml-1 text-blue-600 hover:underline font-semibold">historia</button>` : ''}</span>
                             <input type="text" placeholder="XXX-00" ${codeListAttr} value="${r.deviceCode || ''}" oninput="this.value = this.value.toUpperCase()" onchange="updateRental('${dbKey}', ${idx}, 'deviceCode', this.value)" aria-label="Kod urządzenia – wypożyczenie ${displayIdx + 1}" ${roAttr} class="w-full p-1 border ${canEditFields && !r.deviceCode ? 'border-red-300 bg-red-50' : 'border-gray-100'} rounded text-xs focus:ring-1 outline-none font-mono ${roClass}">
                         </div>
                         <div class="flex flex-col">
