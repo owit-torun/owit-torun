@@ -3984,8 +3984,17 @@ document.getElementById('adminReportBtn').classList.add('hidden');
         const pendingQueue = {};
         const pendingReservation = {};
 
+        // Domyślna data zwrotu: miesiąc od dziś (31 sty -> 28/29 lut, bez przeskoku na marzec)
+        function defaultReturnDate() {
+            const d = new Date(), day = d.getDate();
+            d.setDate(1);
+            d.setMonth(d.getMonth() + 1);
+            d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
         function startAddRental(dbKey) {
-            pendingRental[dbKey] = { name: currentUserName || '', date: '', deviceCode: '', beneficiaryLastName: '' };
+            pendingRental[dbKey] = { name: currentUserName || '', date: defaultReturnDate(), deviceCode: '', beneficiaryLastName: '' };
             renderCatalog();
         }
         // Zmiana rezerwacji w wypożyczenie: formularz wypożyczenia wypełniony danymi rezerwacji
@@ -3994,7 +4003,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             if (!res) return;
             pendingRental[dbKey] = {
                 name: res.employeeName || currentUserName || '',
-                date: '',
+                date: defaultReturnDate(),
                 deviceCode: res.deviceCode || '',
                 beneficiaryLastName: res.beneficiaryLastName || '',
                 fromReservation: { employeeName: res.employeeName || '', beneficiaryLastName: res.beneficiaryLastName || '', deviceCode: res.deviceCode || '', startDate: res.startDate || '' }
