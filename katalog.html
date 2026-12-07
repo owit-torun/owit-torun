@@ -1188,7 +1188,7 @@
                         <i data-lucide="search" class="w-4 h-4 text-gray-400"></i>
                     </div>
                     <label for="searchInput" class="sr-only">Wyszukaj sprzęt</label>
-                    <input type="search" id="searchInput" placeholder="Szukaj po nazwie..."
+                    <input type="search" id="searchInput" placeholder="Szukaj po nazwie lub kodzie (np. TAB-07)..."
                         class="pl-9 pr-8 py-2 w-full border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 outline-none transition-shadow text-sm"
                         aria-label="Pole wyszukiwania">
                     <button id="clearSearchBtn" onclick="clearSearch()"
@@ -5437,6 +5437,13 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             }
         }
 
+        // Wyszukiwanie po kodzie urządzenia (np. „tab-07” → Lenovo K10); ignoruje myślniki i spacje, wymaga min. 2 znaków
+        function matchesDeviceCode(itemName, query) {
+            const q = String(query).toLowerCase().replace(/[^a-z0-9]/g, '');
+            if (q.length < 2) return false;
+            return equipmentCodesFor(itemName).some(o => o.code.toLowerCase().replace(/[^a-z0-9]/g, '').includes(q));
+        }
+
         function renderCatalog() {
             const skeleton = document.getElementById('loading-skeleton');
             if (skeleton) skeleton.remove();
@@ -5502,7 +5509,8 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                         return item.name.toLowerCase().includes(searchStr) ||
                             item.desc.toLowerCase().includes(searchStr) ||
                             item.features.some(f => f.toLowerCase().includes(searchStr)) ||
-                            itemTypeLabel.includes(searchStr);
+                            itemTypeLabel.includes(searchStr) ||
+                            matchesDeviceCode(item.name, searchStr);
                     });
 
                     if (currentSort === 'name_asc') {
