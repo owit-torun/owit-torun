@@ -38,6 +38,7 @@ ALIASES = {
     "One Step Reader": ["OneStep reader"],
     "Clear Reader+": ["ClearReader+"],
     "NaviBelt": ["Navi Belt"],
+    "MEVA MINI – podnośnik transportowo-kąpielowy z podwieszką": ["MEVA MINI"],
     "Roger Clip-on Mic": ["Roger ClipOn Mic"],
     "Phonak Roger Neckloop": ["Roger Neckloop"],
     "SimplyWorks 125": [

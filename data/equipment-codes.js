@@ -93,6 +93,7 @@ window.EQUIPMENT_CODES = {
     ["Luna 6",["LUP-01","LUP-02","LUP-03"]],
     ["Mano Edu + Ekran + bateria (?) + stacja ładująca",["MED-01","MED-02"]],
     ["Mano Edu Lite",["MAN-01","MAN-02","MAN-03","MAN-04","MAN-05"]],
+    ["MEVA MINI",["MEV-01","MEV-02"]],
     ["Microsoft Surface Go 3",["SUR-01","SUR-02","SUR-03","SUR-04","SUR-05","SUR-06","SUR-07","SUR-08","SUR-09","SUR-10"]],
     ["Microsoft Surface Go 3- Ogólnopolska",["SUR-11","SUR-12","SUR-13","SUR-14"]],
     ["Microsoft Surface Pro 11",["SUR-15","SUR-16","SUR-17","SUR-18"]],
@@ -190,6 +191,9 @@ window.EQUIPMENT_CODES = {
     ],
     "NaviBelt": [
       "Navi Belt"
+    ],
+    "MEVA MINI – podnośnik transportowo-kąpielowy z podwieszką": [
+      "MEVA MINI"
     ],
     "Roger Clip-on Mic": [
       "Roger ClipOn Mic"

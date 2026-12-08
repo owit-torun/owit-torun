@@ -102,6 +102,7 @@ window.BATTERY_RULES = {
     "ORMESA Electro Wing Standy": "D",
     "Sano LIFTKAR PTR 160": "D",
     "Sano LIFTKAR PTR 130": "D",
-    "LIFTKAR PT UNI 130": "D"
+    "LIFTKAR PT UNI 130": "D",
+    "MEVA MINI": "D"
   }
 };
