@@ -83,6 +83,10 @@ window.BATTERY_RULES = {
     "GlassOuse v1.4": "B+",
     "Bigtrack Wireless": "B",
 
+    // Bellman VISIT: odbiorniki z akumulatorem (pozostałe części na baterie jednorazowe lub z sieci)
+    "Bellman & Symfon VISIT - Odbiornik w formie zegarka BE8102": "B",
+    "Bellman & Symfon VISIT - Odbiornik przenośny typu PAGER BE1470": "B",
+
     // Mikrofony Roger
     "Roger ClipOn Mic": "B+",
     "Roger Neckloop": "B+",
@@ -91,6 +95,13 @@ window.BATTERY_RULES = {
     "Inogen Rove 6": "D",
     "Smart Drive MX2+": "D",
     "Rehasense Eco Assist": "D",
-    "Podnośnik LeviCare": "D"
+    "Podnośnik LeviCare": "D",
+    "YOMPER ACEKER": "D",
+    "Hydraid": "D",
+    "ATTO SPORT": "D",
+    "ORMESA Electro Wing Standy": "D",
+    "Sano LIFTKAR PTR 160": "D",
+    "Sano LIFTKAR PTR 130": "D",
+    "LIFTKAR PT UNI 130": "D"
   }
 };
