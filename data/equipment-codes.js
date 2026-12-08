@@ -129,7 +129,15 @@ window.EQUIPMENT_CODES = {
     ["Thomson HQ HED4508",["SLU-03","SLU-04"]],
     ["Tobii Dynavox PCEye 5",["EYE-01","EYE-02","EYE-03","EYE-04"]],
     ["Victor Reader Stream",["VIC-01","VIC-02","VIC-03","VIC-04"]],
-    ["ZoomText Magnifier and Reader",["ZTE-01"]]
+    ["ZoomText Magnifier and Reader",["ZTE-01"]],
+    ["ATTO SPORT",["ATT-01"]],
+    ["Hydraid",["HYD-01","HYD-02"]],
+    ["LIFTKAR PT UNI 130",["LK3-01"]],
+    ["MOTOmed Loop.a",["MOT-01"]],
+    ["ORMESA Electro Wing Standy",["ORM-01"]],
+    ["Sano LIFTKAR PTR 130",["LK2-01"]],
+    ["Sano LIFTKAR PTR 160",["LK1-01"]],
+    ["YOMPER ACEKER",["ACE-01"]],
   ],
   aliases: {
     "Apple MacBook Pro": [

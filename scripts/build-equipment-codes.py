@@ -17,8 +17,12 @@ from pathlib import Path
 import openpyxl
 
 SHEET = "Wypożyczalnia"
-CODE_RE = re.compile(r"^[A-Z]{2,4}-\d{1,3}$")
+CODE_RE = re.compile(r"^[A-Z][A-Z0-9]{1,3}-\d{1,3}$")
 OUT = Path(__file__).resolve().parent.parent / "data" / "equipment-codes.js"
+
+# W katalogu części tego kompletu są wypożyczane osobno. BEL-01 oznacza cały
+# komplet, więc nie podpowiadamy go jako kodu pojedynczej części.
+SEPARATE_CATALOG_GROUPS = {"Bellman & Symfon VISIT"}
 
 # Nazwy pozycji w katalogu na stronie, które różnią się od nazw w arkuszu.
 # Pozycje bez dopasowania dostają w panelu podpowiedź ze wszystkimi kodami.
@@ -61,6 +65,9 @@ def main(xlsx_path):
     for row in wb[SHEET].iter_rows(min_row=2, values_only=True):
         name, code = clean(row[0]), clean(row[1]).upper()
         if name:
+            if name in SEPARATE_CATALOG_GROUPS:
+                current = None
+                continue
             current = (name, [])
             groups.append(current)
         if current and CODE_RE.match(code):

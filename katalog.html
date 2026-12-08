@@ -73,6 +73,8 @@
     }
     </script>
 
+    <!-- Pobranie stylów Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Konfiguracja Tailwind z paletą kolorów OWiT -->
     <script>
         tailwind.config = {
@@ -96,8 +98,6 @@
             }
         }
     </script>
-    <!-- Pobranie stylów Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
     <!-- Pobranie ikon Lucide -->
     <script src="https://unpkg.com/lucide@latest"></script>
     <!-- Czcionka dla dysleksji (Lexend) -->
@@ -3928,6 +3928,9 @@ document.getElementById('adminReportBtn').classList.add('hidden');
         function deviceCodeListId(itemName, dbKey) {
             const data = window.EQUIPMENT_CODES;
             if (!data) return '';
+            const baseItem = catalogData.flatMap(d => d.categories.flatMap(c => c.items))
+                .find(item => getDbKey(item.name) === dbKey);
+            if (baseItem && baseItem.manualCode) return '';
             const own = equipmentCodesFor(itemName);
             if (own.length === 0) {
                 if (!codeLists.all) codeLists.all = data.groups.flatMap(([label, codes]) => codes.map(code => ({ code, label })));
@@ -4878,6 +4881,28 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                             { name: "Phonak Roger Neckloop", desc: "Zaawansowana pętla indukcyjna współpracująca z systemem cyfrowych mikrofonów bezprzewodowych Phonak Roger. Zapewnia krystalicznie czysty dźwięk prosto do ucha.", features: ["Wsparcie słuchu", "Mobilne / Przenośne"], imageUrl: "images/devices/phonak-roger-neckloop.jpg" },
                             { name: "EduMic", desc: "Edukacyjny mikrofon zdalny dla nauczycieli. Transmituje głos prosto do aparatów słuchowych ucznia, minimalizując negatywny wpływ hałasu i pogłosu w klasie.", features: ["Wsparcie słuchu", "Edukacja i Terapia", "Mobilne / Przenośne"], imageUrl: "images/devices/edumic-mikrofon-zdalny.jpg" }
                         ]
+                    },
+                    {
+                        category: "Bellman VISIT – system powiadomień",
+                        icon: "bell-ring",
+                        items: [
+                            { name: "Bellman VISIT BE8102 – odbiornik nadgarstkowy", desc: "Odbiornik noszony na nadgarstku, który sygnalizuje zdarzenia wibracjami i kolorowymi symbolami. Współpracuje z nadajnikami systemu VISIT; w zestawie ze swoją ładowarką.", features: ["Wsparcie słuchu", "Sygnalizacja wibracyjna", "Mobilne / Przenośne"], imageUrl: "images/devices/bellman-be8102.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1441/BE1442 – odbiornik błyskowy", desc: "Odbiornik przekazujący powiadomienia z nadajników VISIT za pomocą jasnych błysków i kolorowych wskaźników. Pozwala zauważyć sygnał dzwonka, telefonu lub alarmu bez polegania na słuchu.", features: ["Wsparcie słuchu", "Sygnalizacja świetlna", "Stacjonarne"], imageUrl: "images/devices/bellman-be1441-be1442.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1491 – czujnik płaczu dziecka", desc: "Nadajnik wykrywający dźwięki dziecka i przekazujący powiadomienie do odbiornika VISIT. Ma regulację czułości i opóźnienia reakcji; wymaga dobranego odbiornika.", features: ["Wsparcie słuchu", "Opieka nad dzieckiem", "Nadajnik VISIT"], imageUrl: "images/devices/bellman-be1491.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1411 – czujnik dzwonka", desc: "Nadajnik wykrywający dźwięk dzwonka lub domofonu. Wysyła sygnał do odbiornika VISIT, który informuje użytkownika światłem, dźwiękiem lub wibracjami, zależnie od wybranego modelu.", features: ["Wsparcie słuchu", "Nadajnik VISIT", "Stacjonarne"], imageUrl: "images/devices/bellman-be1411.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1481 – czujnik dymu", desc: "Czujnik dymu z nadajnikiem systemu VISIT. Przekazuje sygnał alarmowy do współpracujących odbiorników, umożliwiając dodatkowe powiadomienie światłem lub wibracjami.", features: ["Wsparcie słuchu", "Wykrywanie dymu", "Nadajnik VISIT"], imageUrl: "images/devices/bellman-be1481.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1555 – czujnik czadu", desc: "Czujnik tlenku węgla z nadajnikiem VISIT. Po wykryciu zagrożenia uruchamia alarm i przekazuje sygnał do odbiorników systemu, które mogą powiadamiać światłem lub wibracjami.", features: ["Wsparcie słuchu", "Wykrywanie czadu", "Nadajnik VISIT"], imageUrl: "images/devices/bellman-be1555.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1580 – budzik z wibracją", desc: "Budzik z czytelnym wyświetlaczem, sygnalizacją świetlną i podkładką wibracyjną. Może również odbierać powiadomienia z nadajników VISIT, np. o dzwonku lub telefonie.", features: ["Wsparcie słuchu", "Sygnalizacja świetlna i wibracyjna", "Dla seniora"], imageUrl: "images/devices/bellman-be1580.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1510 – wzmacniacz zasięgu", desc: "Repeater odbierający i ponownie nadający sygnały systemu VISIT. Pomaga rozszerzyć zasięg powiadomień w większych pomieszczeniach lub przy przeszkodach tłumiących sygnał.", features: ["Wsparcie słuchu", "Rozszerzenie zasięgu VISIT", "Stacjonarne"], imageUrl: "images/devices/bellman-be1510.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1310 – SmartHub Bluetooth", desc: "Centralka przekazująca sygnały z nadajników VISIT do zgodnego urządzenia Bluetooth współpracującego z aparatami słuchowymi. Wymaga dopasowania kompatybilnego odbiornika lub akcesorium słuchowego.", features: ["Wsparcie słuchu", "Bezprzewodowe (Bluetooth)", "Integracja z VISIT"], imageUrl: "images/devices/bellman-be1310.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1470 – pager wibracyjny", desc: "Przenośny odbiornik powiadomień z nadajników VISIT. Wibracje i podświetlane symbole pomagają rozpoznać, czy sygnał dotyczy telefonu, dzwonka, dziecka lub alarmu.", features: ["Wsparcie słuchu", "Sygnalizacja wibracyjna", "Mobilne / Przenośne"], imageUrl: "images/devices/bellman-be1470.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1431 – czujnik telefonu", desc: "Nadajnik przekazujący sygnał dzwoniącego telefonu stacjonarnego do odbiorników VISIT. Umożliwia także współpracę z dodatkowymi akcesoriami, takimi jak mata kontaktowa lub czujnik magnetyczny.", features: ["Wsparcie słuchu", "Nadajnik VISIT", "Telefon stacjonarny"], imageUrl: "images/devices/bellman-be1431.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE9026 – mata kontaktowa", desc: "Mata reagująca na nacisk. Po podłączeniu do zgodnego nadajnika VISIT pozwala przekazać powiadomienie, gdy ktoś na nią wejdzie; do działania wymaga nadajnika i odbiornika.", features: ["Wsparcie słuchu", "Akcesoria VISIT", "Wykrywanie nacisku"], imageUrl: "images/devices/bellman-be9026.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE9023 – czujnik magnetyczny", desc: "Czujnik otwarcia drzwi lub okna. Rozdzielenie dwóch elementów uruchamia sygnał w podłączonym nadajniku VISIT; wymaga współpracującego nadajnika i odbiornika.", features: ["Wsparcie słuchu", "Akcesoria VISIT", "Wykrywanie otwarcia"], imageUrl: "images/devices/bellman-be9023.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE9199 – mikrofon do czujnika dzwonka", desc: "Zewnętrzny mikrofon do nadajnika dzwonkowego VISIT. Pomaga wykrywać dźwięk z trudno dostępnego źródła, np. domofonu; nie działa jako samodzielny nadajnik.", features: ["Wsparcie słuchu", "Akcesoria VISIT", "Wykrywanie dźwięku"], imageUrl: "images/devices/bellman-be9199.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1260 – stacja ładująca do pagera", desc: "Ładowarka do pagera VISIT BE1470. Umożliwia ładowanie zgodnego odbiornika oraz podłączenie podkładek wibracyjnych; pager jest wypożyczany jako osobna pozycja.", features: ["Wsparcie słuchu", "Akcesoria VISIT", "Ładowanie pagera"], imageUrl: "images/devices/bellman-be1260.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true },
+                            { name: "Bellman VISIT BE1433 – moduł Bluetooth do telefonu", desc: "Moduł łączący system VISIT ze smartfonem przez Bluetooth i aplikację Visit. Przekazuje powiadomienia z systemu do telefonu oraz sygnały o połączeniach i wiadomościach do odbiorników VISIT.", features: ["Wsparcie słuchu", "Bezprzewodowe (Bluetooth)", "Integracja ze smartfonem"], imageUrl: "images/devices/bellman-be1433.jpg", quantity: 1, nrSzafy: "magazyn", manualCode: true }
+                        ]
                     }
                 ]
             },
@@ -4920,6 +4945,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                         category: "Switche i urządzenia adaptacyjne",
                         icon: "gamepad-2",
                         items: [
+                            { name: "Cosmo Switch pojedynczy", desc: "Pojedynczy przycisk adaptacyjny Cosmo do sterowania urządzeniami i udziału w interaktywnych aktywnościach. Sprawdza się w komunikacji, edukacji i terapii.", features: ["Alternatywny dostęp", "Bezprzewodowe (Bluetooth)", "Edukacja i Terapia"], imageUrl: "images/devices/cosmo.jpg", quantity: 1, nrSzafy: "7" },
                             { name: "Cosmo Explore", desc: "Wielofunkcyjne, świecące i wytrzymałe przyciski Bluetooth (zestaw 3 przycisków). Służą do obsługi komputera i interaktywnej terapii motorycznej.", features: ["Alternatywny dostęp", "Bezprzewodowe (Bluetooth)", "Integracja sensoryczna"], imageUrl: "images/devices/cosmo-explore.jpg" },
                             { name: "Cosmo Excel", desc: "Zaawansowany zestaw świecących i wytrzymałych przycisków Bluetooth (6 sztuk). Zawiera rozbudowane oprogramowanie do interaktywnej terapii motorycznej.", features: ["Alternatywny dostęp", "Bezprzewodowe (Bluetooth)", "Integracja sensoryczna"], imageUrl: "images/devices/cosmo-excel.jpg", quantity: 6 },
                             { name: "SimplyWorks 125", desc: "Bezprzewodowe przyciski (switch) w jaskrawych kolorach z odbiornikiem. Pozwalają na zdalną obsługę myszy i zabawek.", features: ["Alternatywny dostęp", "Bezprzewodowe (Bluetooth)"], imageUrl: "images/devices/simplyworks-125.jpg" },
@@ -4970,6 +4996,15 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                         category: "Sprzęt rehabilitacyjny i medyczny",
                         icon: "activity",
                         items: [
+                            { name: "MEVA MINI – podnośnik transportowo-kąpielowy z podwieszką", desc: "Kompaktowy podnośnik jezdny z elektrycznym ramieniem, pilotem i podwieszką. Pomaga opiekunowi przenosić użytkownika między łóżkiem, wózkiem i miejscem kąpieli. Udźwig do 130 kg, regulowany rozstaw podstawy i koła z hamulcami.", features: ["Podnośnik", "Wsparcie opiekuna", "Udźwig do 130 kg"], imageUrl: "images/devices/meva-mini.jpg", quantity: 2, manualCode: true },
+                            { name: "YOMPER ACEKER", desc: "Napęd elektryczny Yomper firmy AceKare, montowany do manualnego wózka inwalidzkiego. Wspomaga przemieszczanie się i jest obsługiwany za pomocą niewielkiego kontrolera.", features: ["Napęd", "Mobilne / Przenośne"], imageUrl: "images/devices/yomper-acekare.jpg", quantity: 1, nrSzafy: "4" },
+                            { name: "Hydraid", desc: "Mobilny podnośnik wannowy z elektryczną regulacją wysokości i dzielonym podparciem ciała. Ułatwia opiekunowi przenoszenie użytkownika oraz wykonywanie czynności higienicznych.", features: ["Podnośnik", "Wsparcie opiekuna"], imageUrl: "images/devices/hydraid.jpg", quantity: 2, nrSzafy: "łazienka" },
+                            { name: "ATTO SPORT", desc: "Elektryczny skuter mobilny o składanej konstrukcji. Po złożeniu przyjmuje kompaktową formę ułatwiającą transport i przechowywanie.", features: ["Napęd", "Mobilne / Przenośne"], imageUrl: "images/devices/atto-sport.jpg", quantity: 1, nrSzafy: "magazyn" },
+                            { name: "ORMESA Electro Wing Standy", desc: "Pionizator statyczny Ormesa Standy Electro Wing z elektrycznym podnoszeniem. Ma regulowane podparcia, blat oraz podstawę na kołach.", features: ["Pionizator", "Stacjonarne"], imageUrl: "images/devices/ormesa-standy-electro-wing.jpg", quantity: 1, nrSzafy: "magazyn" },
+                            { name: "MOTOmed Loop.a", desc: "Urządzenie do aktywnego i biernego treningu ramion oraz górnej części tułowia w pozycji siedzącej. Wyposażone w uchwyty do ćwiczeń, regulację wysokości i panel sterowania.", features: ["Edukacja i Terapia", "Stacjonarne"], imageUrl: "images/devices/motomed-loop-a.jpg", quantity: 1, nrSzafy: "magazyn" },
+                            { name: "Sano LIFTKAR PTR 160", desc: "Schodołaz gąsienicowy do transportu osoby na wózku inwalidzkim po schodach. Wersja PTR 160 jest przeznaczona do łącznego obciążenia użytkownika i wózka do 160 kg.", features: ["Schodołaz", "Wsparcie opiekuna"], imageUrl: "images/devices/liftkar-ptr.jpg", quantity: 1, nrSzafy: "magazyn" },
+                            { name: "Sano LIFTKAR PTR 130", desc: "Schodołaz gąsienicowy do transportu osoby na wózku inwalidzkim po schodach. Wersja PTR 130 jest przeznaczona do łącznego obciążenia użytkownika i wózka do 130 kg.", features: ["Schodołaz", "Wsparcie opiekuna"], imageUrl: "images/devices/liftkar-ptr.jpg", quantity: 1, nrSzafy: "magazyn" },
+                            { name: "LIFTKAR PT UNI 130", desc: "Schodołaz kroczący z platformami do mocowania manualnego wózka inwalidzkiego. Umożliwia transport po schodach z pomocą opiekuna; wersja o dopuszczalnym obciążeniu do 130 kg.", features: ["Schodołaz", "Wsparcie opiekuna"], imageUrl: "images/devices/liftkar-pt-uni.jpg", quantity: 1, nrSzafy: "magazyn" },
                             { name: "Smart Drive MX2+", desc: "Lekki napęd wspomagający do wózków aktywnych. Ułatwia pokonywanie wzniesień i dystansów bez nadmiernego męczenia rąk.", features: ["Napęd", "Mobilne / Przenośne"], imageUrl: "images/devices/smart-drive.jpg" },
                             { name: "Podnośnik LeviCare", desc: "Hydrauliczny podnośnik transportowy zapewniający bezpieczne i komfortowe przenoszenie pacjenta (np. z łóżka na wózek).", features: ["Podnośnik", "Stacjonarne"], imageUrl: "images/devices/podnosnik-levicare.jpg" },
                             { name: "Rehasense Eco Assist", desc: "Elektryczna przystawka doczepiana z przodu wózka inwalidzkiego. Przekształca wózek w szybki i zwinny skuter (elektryczny napęd, kierownica).", features: ["Napęd", "Przystawka skuterowa", "Mobilne / Przenośne"], imageUrl: "images/devices/przystawka-skuterowa.jpg" },
