@@ -503,6 +503,28 @@
             background-color: #dcfce7;
         }
 
+        .code-dd-opt.busy {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .code-dd-opt.busy .code {
+            text-decoration: line-through;
+        }
+
+        .code-dd-opt .busy-tag {
+            flex: none;
+            margin-left: auto;
+            padding: 0 0.4rem;
+            border-radius: 9999px;
+            font-size: 10px;
+            font-weight: 700;
+            color: #1e40af;
+            background-color: #dbeafe;
+            border: 1px solid #93c5fd;
+            white-space: nowrap;
+        }
+
         .code-dd-note {
             padding: 0.35rem 0.55rem 0.2rem;
             font-size: 11px;
@@ -3941,6 +3963,20 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             return id;
         }
 
+        // Kody aktualnie wypożyczone (nie można ich wybrać do nowego wypożyczenia ani rezerwacji)
+        function rentedCodeSet() {
+            return _chargeContext().rented;
+        }
+
+        // Kody z jakąkolwiek rezerwacją (też przyszłą) – też nie do wyboru
+        function reservedCodeSet() {
+            const set = new Set();
+            Object.values(inventoryData || {}).forEach(inv => {
+                if (inv) (inv.reservationsArr || []).forEach(r => { if (r && r.deviceCode) set.add(String(r.deviceCode).trim().toUpperCase()); });
+            });
+            return set;
+        }
+
         // Jedna lista na całą stronę, pokazywana pod aktywnym polem kodu (pola mają atrybut data-codes).
         // Karty są renderowane od nowa, więc obsługa działa na delegacji zdarzeń na document.
         (function initDeviceCodeDropdown() {
@@ -3952,16 +3988,18 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             dd.setAttribute('aria-label', 'Kody urządzeń');
             document.body.appendChild(dd);
 
-            let input = null, rows = [], active = -1, typed = false;
+            let input = null, rows = [], active = -1, typed = false, ownCode = '', rentedNow = new Set(), reservedNow = new Set();
             const compact = s => equipNorm(s).replace(/ /g, '');
 
             function matches() {
                 const list = codeLists[input.dataset.codes] || [];
                 const q = typed ? compact(input.value) : '';
-                if (!q) return chargeSortCodes(list);
-                return list
+                const sorted = !q ? chargeSortCodes(list) : list
                     .filter(o => compact(o.code).includes(q) || compact(o.label).includes(q))
                     .sort((a, b) => compact(b.code).startsWith(q) - compact(a.code).startsWith(q));
+                // wypożyczone na koniec (kod, który to pole już ma wpisany, zostaje wybieralny)
+                return sorted.map(o => ({ ...o, busy: o.code !== ownCode && (rentedNow.has(o.code) ? 'wypożyczony' : reservedNow.has(o.code) ? 'zarezerwowany' : '') }))
+                    .sort((a, b) => !!a.busy - !!b.busy);
             }
 
             function close() {
@@ -4009,8 +4047,8 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                 if (rows.length === 0) { close(); return; }
                 if (active >= rows.length) active = -1;
                 dd.innerHTML = rows.map((o, i) =>
-                    `<div id="code-dd-opt-${i}" class="code-dd-opt" role="option" data-i="${i}" aria-selected="${i === active}">` +
-                    `<span class="code">${equipEsc(o.code)}</span><span class="label">${equipEsc(o.label)}</span>${chargeBadgeHtml(o.code)}</div>`).join('') +
+                    `<div id="code-dd-opt-${i}" class="code-dd-opt${o.busy ? ' busy' : ''}" role="option" data-i="${i}" aria-selected="${i === active}"${o.busy ? ' aria-disabled="true"' : ''}>` +
+                    `<span class="code">${equipEsc(o.code)}</span><span class="label">${equipEsc(o.label)}</span>${o.busy ? '<span class="busy-tag">${o.busy}</span>' : chargeBadgeHtml(o.code)}</div>`).join('') +
                     (all.length > rows.length ? `<div class="code-dd-note">Pokazano ${rows.length} z ${all.length} — wpisz, aby zawęzić</div>` : '');
                 dd.classList.add('open');
                 input.setAttribute('aria-expanded', 'true');
@@ -4020,7 +4058,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
 
             function choose(i) {
                 const o = rows[i];
-                if (!o || !input) return;
+                if (!o || !input || o.busy) return;
                 input.value = o.code;
                 // istniejące atrybuty oninput / onchange pól zapisują wartość jak przy wpisaniu z ręki
                 input.dispatchEvent(new Event('input', { bubbles: true }));
@@ -4033,6 +4071,9 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                 if (!(t instanceof HTMLInputElement) || !t.dataset.codes || t.readOnly) return;
                 input = t;
                 typed = false;
+                ownCode = t.value.trim().toUpperCase();
+                rentedNow = rentedCodeSet();
+                reservedNow = reservedCodeSet();
                 t.setAttribute('role', 'combobox');
                 t.setAttribute('aria-autocomplete', 'list');
                 t.setAttribute('aria-controls', 'code-dd');
@@ -4055,7 +4096,10 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                     if (rows.length === 0) return;
                     e.preventDefault();
                     const step = e.key === 'ArrowDown' ? 1 : -1;
-                    active = active < 0 ? (step > 0 ? 0 : rows.length - 1) : (active + step + rows.length) % rows.length;
+                    for (let n = 0; n < rows.length; n++) {
+                        active = active < 0 ? (step > 0 ? 0 : rows.length - 1) : (active + step + rows.length) % rows.length;
+                        if (!rows[active].busy) break;
+                    }
                     mark();
                 } else if (e.key === 'Enter' && open && active >= 0) {
                     e.preventDefault();
@@ -4205,6 +4249,9 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             if (!p.date) { alert('Uzupełnij planowaną datę zwrotu.'); return; }
             if (!p.deviceCode) { alert('Uzupełnij kod urządzenia.'); return; }
             if (!p.beneficiaryLastName) { alert('Uzupełnij nazwisko beneficjenta.'); return; }
+            if (rentedCodeSet().has(String(p.deviceCode).trim().toUpperCase())) { alert('Urządzenie ' + p.deviceCode + ' jest już wypożyczone. Wybierz inny kod.'); return; }
+            const pc = String(p.deviceCode).trim().toUpperCase();
+            if (reservedCodeSet().has(pc) && !(p.fromReservation && String(p.fromReservation.deviceCode).trim().toUpperCase() === pc)) { alert('Urządzenie ' + p.deviceCode + ' jest zarezerwowane. Wybierz inny kod.'); return; }
             const doSave = () => {
                 const rentals = ((inventoryData[dbKey] || {}).rentals || []).slice();
                 rentals.push({ name: p.name, date: p.date, deviceCode: p.deviceCode, beneficiaryLastName: p.beneficiaryLastName, addedBy: currentUserEmail, rentedAt: new Date().toISOString().split('T')[0] });
@@ -4372,6 +4419,8 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             if (!p.beneficiaryLastName) { alert('Uzupełnij nazwisko beneficjenta.'); return; }
             if (!p.deviceCode) { alert('Uzupełnij kod urządzenia.'); return; }
             if (!p.startDate) { alert('Uzupełnij datę rozpoczęcia wypożyczenia.'); return; }
+            if (rentedCodeSet().has(String(p.deviceCode).trim().toUpperCase())) { alert('Urządzenie ' + p.deviceCode + ' jest teraz wypożyczone. Wybierz inny kod.'); return; }
+            if (reservedCodeSet().has(String(p.deviceCode).trim().toUpperCase())) { alert('Urządzenie ' + p.deviceCode + ' ma już rezerwację. Wybierz inny kod.'); return; }
             const arr = ((inventoryData[dbKey] || {}).reservationsArr || []).slice();
             arr.push({ employeeName: p.employeeName, beneficiaryLastName: p.beneficiaryLastName, startDate: p.startDate, deviceCode: p.deviceCode, addedBy: currentUserEmail });
             delete pendingReservation[dbKey];
