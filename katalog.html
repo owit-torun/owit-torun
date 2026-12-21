@@ -5091,6 +5091,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                         icon: "activity",
                         items: [
                             { name: "MEVA MINI – podnośnik transportowo-kąpielowy z podwieszką", desc: "Kompaktowy podnośnik jezdny z elektrycznym ramieniem, pilotem i podwieszką. Pomaga opiekunowi przenosić użytkownika między łóżkiem, wózkiem i miejscem kąpieli. Udźwig do 130 kg, regulowany rozstaw podstawy i koła z hamulcami.", features: ["Podnośnik", "Wsparcie opiekuna", "Udźwig do 130 kg"], imageUrl: "images/devices/meva-mini.jpg", quantity: 2 },
+                            { name: "MEVA MICRO – podnośnik transportowy", desc: "Kompaktowy podnośnik jezdny z podwieszką. Pomaga opiekunowi przenosić użytkownika między łóżkiem, wózkiem i innymi miejscami. Pozycja widoczna tylko dla zalogowanych pracowników.", features: ["Podnośnik", "Wsparcie opiekuna"], imageUrl: "images/devices/meva-mini.jpg", quantity: 2, staffOnly: true },
                             { name: "YOMPER ACEKER", desc: "Napęd elektryczny Yomper firmy AceKare, montowany do manualnego wózka inwalidzkiego. Wspomaga przemieszczanie się i jest obsługiwany za pomocą niewielkiego kontrolera.", features: ["Napęd", "Mobilne / Przenośne"], imageUrl: "images/devices/yomper-acekare.jpg", quantity: 1, nrSzafy: "4" },
                             { name: "Hydraid", desc: "Mobilny podnośnik wannowy z elektryczną regulacją wysokości i dzielonym podparciem ciała. Ułatwia opiekunowi przenoszenie użytkownika oraz wykonywanie czynności higienicznych.", features: ["Podnośnik", "Wsparcie opiekuna"], imageUrl: "images/devices/hydraid.jpg", quantity: 2, nrSzafy: "łazienka" },
                             { name: "ATTO SPORT", desc: "Elektryczny skuter mobilny o składanej konstrukcji. Po złożeniu przyjmuje kompaktową formę ułatwiającą transport i przechowywanie.", features: ["Napęd", "Mobilne / Przenośne"], imageUrl: "images/devices/atto-sport.jpg", quantity: 1, nrSzafy: "magazyn" },
@@ -5481,7 +5482,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             catalogData.forEach(dept => {
                 dept.categories.forEach(cat => {
                     cat.items.forEach(item => {
-                        if (selectedItems.has(item.name)) selectedProducts.push(item);
+                        if (selectedItems.has(item.name) && catalogItemVisible(item)) selectedProducts.push(item);
                     });
                 });
             });
@@ -5490,11 +5491,16 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             waitForImages(document.getElementById('print-area')).then(() => window.print());
         }
 
+        // Pozycja z flagą staffOnly widoczna tylko po zalogowaniu pracownika
+        function catalogItemVisible(item) {
+            return !item.staffOnly || isEmployeeMode;
+        }
+
         function printAll() {
             let allItems = [];
             catalogData.forEach(dept => {
                 dept.categories.forEach(cat => {
-                    allItems.push(...cat.items);
+                    allItems.push(...cat.items.filter(catalogItemVisible));
                 });
             });
             customCatalogList.forEach(item => allItems.push(item));
@@ -5507,7 +5513,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             const dept = source[deptOriginalIndex];
             if (!dept) return;
             let items = [];
-            dept.categories.forEach(cat => items.push(...cat.items));
+            dept.categories.forEach(cat => items.push(...cat.items.filter(catalogItemVisible)));
             generatePrintView(items, dept.departmentTitle + " – OWiT Toruń");
             waitForImages(document.getElementById('print-area')).then(() => window.print());
         }
@@ -5595,6 +5601,8 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                     };
                     const existingIdx = combinedCatalogData[dIdx].categories[cIdx].items.findIndex(i => getDbKey(i.name) === getDbKey(item.name));
                     if (existingIdx !== -1) {
+                        // flaga „tylko dla pracowników" ze statycznego katalogu nie może zniknąć po nadpisaniu z bazy
+                        if (combinedCatalogData[dIdx].categories[cIdx].items[existingIdx].staffOnly) mergedItem.staffOnly = true;
                         combinedCatalogData[dIdx].categories[cIdx].items[existingIdx] = mergedItem;
                     } else {
                         combinedCatalogData[dIdx].categories[cIdx].items.push(mergedItem);
@@ -5627,6 +5635,9 @@ document.getElementById('adminReportBtn').classList.add('hidden');
                         // Filtrowanie usuniętych z panelu sprzętów
                         const dbKey = getDbKey(item.name);
                         if (inventoryData[dbKey] && inventoryData[dbKey].hidden === true) return false;
+
+                        // Pozycje tylko dla pracowników: niewidoczne publicznie
+                        if (!catalogItemVisible(item)) return false;
 
                         // Filtrowanie po fladze (nowość / wkrótce)
                         if (badgeFilter && item.badge !== badgeFilter) return false;

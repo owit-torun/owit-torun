@@ -105,6 +105,7 @@ window.BATTERY_RULES = {
     "Sano LIFTKAR PTR 160": "D",
     "Sano LIFTKAR PTR 130": "D",
     "LIFTKAR PT UNI 130": "D",
-    "MEVA MINI": "D"
+    "MEVA MINI": "D",
+    "MEVA MICRO": "D"
   }
 };
