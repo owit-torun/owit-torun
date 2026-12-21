@@ -2420,6 +2420,8 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             else if (ageDays >= windowDays) { kind = 'stale'; reason = 'ostatnio ładowany ' + ageDays + ' dni temu'; }
             return {
                 code, group: info.group, cls: info.cls, kind, reason, last, ageDays,
+                ratio: ageDays === null ? 0 : ageDays / windowDays,
+                returnedAt: rec.returnedAt ? Date.parse(rec.returnedAt) || 0 : 0,
                 lastByName: rec.lastChargedByName || '',
                 rented: ctx.rented.has(code), urgent: ctx.urgent.has(code)
             };
@@ -2427,6 +2429,25 @@ document.getElementById('adminReportBtn').classList.add('hidden');
 
         // Brak odnotowanego ładowania traktujemy jak „do naładowania” (nieznany stan = zakładamy, że trzeba)
         const _isDue = s => s.kind !== 'ok';
+
+        // Kolejność na liście „Do naładowania” (mniejsza liczba = wyżej):
+        // 0 rezerwacja wkrótce, 1 mocno po terminie (ryzyko głębokiego rozładowania),
+        // 2 po zwrocie, 3 po terminie, 4 brak odhaczenia (nieznany stan)
+        function _chargeTier(s) {
+            if (s.urgent) return 0;
+            if (s.kind === 'stale' && s.ratio >= (_chargeRules().severeOverdueRatio || 1.5)) return 1;
+            if (s.kind === 'returned') return 2;
+            if (s.kind === 'stale') return 3;
+            return 4;
+        }
+        // W obrębie grupy: najdłużej po terminie (wiek / okno klasy) na górze, potem kod.
+        // Zwroty: najdawniej zwrócone najpierw (wiek ostatniego ładowania sprzed wypożyczenia nic nie mówi o stanie baterii).
+        function _chargeDueCompare(a, b) {
+            const ta = _chargeTier(a), tb = _chargeTier(b);
+            if (ta !== tb) return ta - tb;
+            if (ta === 2) return (a.returnedAt - b.returnedAt) || a.code.localeCompare(b.code);
+            return (b.ratio - a.ratio) || a.code.localeCompare(b.code);
+        }
 
         function _allChargeStatuses() {
             const ctx = _chargeContext();
@@ -2602,9 +2623,7 @@ document.getElementById('adminReportBtn').classList.add('hidden');
             const catInfo = _chargeCatalogInfo();
             let all = _allChargeStatuses();
             if (q) all = all.filter(s => equipNorm(s.code + ' ' + s.group + ' ' + ((catInfo[s.code] || {}).cabinet || '')).replace(/ /g, '').includes(q));
-            const order = { returned: 0, stale: 1, nodata: 2 };
-            const due = all.filter(_isDue).sort((a, b) =>
-                (b.urgent - a.urgent) || (order[a.kind] - order[b.kind]) || ((a.last || 0) - (b.last || 0)) || a.code.localeCompare(b.code));
+            const due = all.filter(_isDue).sort(_chargeDueCompare);
             const ok = all.filter(s => s.kind === 'ok').sort((a, b) => a.last - b.last);
 
             const section = (title, items, key, hint) => {

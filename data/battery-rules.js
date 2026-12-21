@@ -18,6 +18,8 @@ window.BATTERY_RULES = {
   issueWarnDays: 30,
   // Rezerwacja startująca w ciągu tylu dni podnosi urządzenie na górę listy
   urgentDays: 2,
+  // Urządzenie nieładowane dłużej niż tyle razy okno (wiek / okno) wyprzedza zwroty na liście (ryzyko głębokiego rozładowania)
+  severeOverdueRatio: 1.5,
   groups: {
     // Komputery, tablety, telefony, zegarek
     "Apple iPad 9 generacji": "A",
